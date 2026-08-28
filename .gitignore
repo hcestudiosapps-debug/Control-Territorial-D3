@@ -1,0 +1,9 @@
+# Archivos SQLite pesados (> 100MB)
+data/*.sqlite
+data/*.sqlite-journal
+
+# Temporales y dependencias
+scratch/
+*.pyc
+__pycache__/
+.DS_Store

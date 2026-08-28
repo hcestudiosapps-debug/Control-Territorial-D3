@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Territorial | Sistema Web de Gestión Georreferenciada D3 Campeche</title>
+    <meta name="description"
+        content="Plataforma profesional de gestión territorial, expedientes de apoyo social, mapas GIS KML, padrón DBF y Supabase.">
+
+    <!-- Google Fonts: Outfit, Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+    <!-- Phosphor Icons & FontAwesome -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Application CSS (Modern UI) -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+    <!-- ============================================================
+         PANTALLA DE AUTENTICACIÓN (LOGIN)
+         ============================================================ -->
+    <div id="authScreen" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo-badge">
+                    <i data-lucide="map-pin" style="width:32px;height:32px;"></i>
+                </div>
+                <h1 class="auth-title">Control Territorial</h1>
+                <p class="auth-subtitle">Distrito 03 Campeche &bull; Sistema Georreferenciado</p>
+            </div>
+
+            <!-- Alerta de Error de Inicio de Sesión -->
+            <div id="loginErrorMessage" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; padding: 0.75rem 1rem; border-radius: var(--radius-md, 8px); font-size: 0.8125rem; margin-bottom: 1.25rem; text-align: center; line-height: 1.4;"></div>
+
+            <form id="loginForm" class="auth-form" onsubmit="handleLoginSubmit(event)">
+                <div class="auth-field">
+                    <label class="auth-label" for="loginEmail">Usuario o Correo Institucional</label>
+                    <div class="auth-input-group">
+                        <i data-lucide="user" class="input-icon"></i>
+                        <input type="text" id="loginEmail" class="auth-input" placeholder="admin@gob.mx o admin" required autocomplete="username" value="admin@gob.mx">
+                    </div>
+                </div>
+
+                <div class="auth-field">
+                    <label class="auth-label" for="loginPassword">Contraseña de Acceso</label>
+                    <div class="auth-input-group">
+                        <i data-lucide="lock" class="input-icon"></i>
+                        <input type="password" id="loginPassword" class="auth-input" placeholder="••••••••" required autocomplete="current-password" value="admin123">
+                        <button type="button" class="auth-pwd-toggle" onclick="togglePasswordVisibility('loginPassword', this)" title="Mostrar / Ocultar contraseña">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="btnLoginSubmit" class="auth-btn-submit">
+                    <i data-lucide="log-in" style="width:18px;"></i>
+                    <span>Iniciar sesión</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <div id="app">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand-icon">
+                    <i data-lucide="map-pin" style="width:20px;height:20px;"></i>
+                </div>
+                <div class="sidebar-brand-text">
+                    <span class="title">Control Territorial</span>
+                    <span class="subtitle">Distrito 03 Campeche</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-menu" id="sidebarMenu">
+                <div class="menu-category">Operación Principal</div>
+                <a class="menu-item active" data-view="dashboard" onclick="router.navigate('dashboard')">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a class="menu-item" data-view="gestiones" onclick="router.navigate('gestiones')">
+                    <i data-lucide="clipboard-list"></i>
+                    <span>Gestiones & Apoyos</span>
+                </a>
+                <a class="menu-item" data-view="mapa" onclick="router.navigate('mapa')">
+                    <i data-lucide="map"></i>
+                    <span>Mapa Territorial GIS</span>
+                </a>
+                <a class="menu-item" data-view="buscar" onclick="router.navigate('buscar')">
+                    <i data-lucide="search"></i>
+                    <span>Padrón Electoral</span>
+                </a>
+                <a class="menu-item" data-view="estructura" onclick="router.navigate('estructura')">
+                    <i data-lucide="network"></i>
+                    <span>Estructura Territorial</span>
+                </a>
+
+                <div class="menu-category">Análisis & Administración</div>
+                <a class="menu-item" data-view="reportes" onclick="router.navigate('reportes')">
+                    <i data-lucide="file-text"></i>
+                    <span>Reportes & Exportación</span>
+                </a>
+                <a class="menu-item" data-view="usuarios" onclick="router.navigate('usuarios')">
+                    <i data-lucide="users"></i>
+                    <span>Usuarios & Roles</span>
+                </a>
+                <a class="menu-item" data-view="configuracion" onclick="router.navigate('configuracion')">
+                    <i data-lucide="settings"></i>
+                    <span>Configuración Supabase</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile-chip">
+                    <div class="avatar-badge" id="userAvatarBadge">A</div>
+                    <div class="user-meta-text">
+                        <span class="user-name" id="sidebarUserName">Admin Territorial</span>
+                        <span class="user-role" id="sidebarUserRole">Administrador</span>
+                    </div>
+                </div>
+                <button class="btn-icon" onclick="handleLogout()" title="Cerrar sesión"
+                    style="border:none;background:transparent;color:var(--text-sidebar);">
+                    <i data-lucide="log-out" style="width:18px;height:18px;"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN VIEW CONTAINER -->
+        <main class="main-content">
+            <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="btn-icon" id="toggleSidebar" title="Colapsar Menú"><i
+                            data-lucide="menu"></i></button>
+                    <div class="topbar-title-group">
+                        <span class="topbar-title" id="topbarTitle">Dashboard</span>
+                        <span class="topbar-breadcrumb" id="topbarBreadcrumb">Supervisión en tiempo real del Distrito
+                            3</span>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <!-- Supabase Connection Indicator -->
+                    <div id="supabaseStatusBadge" class="status-indicator local" title="Estado de la base de datos">
+                        <span class="status-dot"></span>
+                        <span>Modo Operativo Local</span>
+                    </div>
+
+                    <!-- Theme Switcher -->
+                    <button class="btn-icon" id="themeToggle" title="Cambiar Tema (Claro / Oscuro)">
+                        <i data-lucide="moon" id="themeIcon"></i>
+                    </button>
+
+                    <!-- Notifications -->
+                    <button class="btn-icon" title="Notificaciones"
+                        onclick="showToast('Todas las gestiones están al día.', 'info')">
+                        <i data-lucide="bell"></i>
+                    </button>
+
+                    <!-- User Pill -->
+                    <div class="avatar-badge" id="topbarAvatar" style="cursor:pointer;"
+                        onclick="router.navigate('usuarios')">A</div>
+                </div>
+            </header>
+
+            <!-- SCROLLABLE CONTENT -->
+            <div class="content-scrollable" id="contentArea">
+
+                <!-- ====================================================
+                     VIEW: DASHBOARD
+                     ==================================================== -->
+                <section class="view-section active" id="view-dashboard">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>Dashboard Territorial D3</h1>
+                            <p id="currentDate">Distrito Local 03 — San Francisco de Campeche</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="btn btn-secondary" onclick="exportFullDataset()"><i
+                                    data-lucide="download"></i> Exportar Datos</button>
+                            <button class="btn btn-primary" onclick="openModal('newGestionModal')"><i
+                                    data-lucide="plus"></i> Nueva Gestión</button>
+                        </div>
+                    </div>
+
+                    <!-- Metric Cards -->
+                    <div class="stats-grid" id="dashboardStats"></div>
+
+                    <!-- Charts Grid -->
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Apoyos por Tipo (Distrito 3)</h3>
+                                <span class="badge info">KML Oficial</span>
+                            </div>
+                            <div class="chart-container"><canvas id="tipoChart"></canvas></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Estatus de Entregas</h3>
+                            </div>
+                            <div class="chart-container" style="display:flex;justify-content:center;"><canvas
+                                    id="doughnutChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Territorial Map & Activity -->
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Georreferenciación en Tiempo Real</h3>
+                                <button class="btn btn-sm btn-ghost" onclick="router.navigate('mapa')">Abrir Mapa GIS
+                                    →</button>
+                            </div>
+                            <div id="dashboardMap" class="map-small"></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Actividad Reciente en Campo</h3>
+                            </div>
+                            <div class="card-body">
+                                <ul class="activity-list" id="dashboardActivity"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Gestiones Table -->
+                    <div class="card" style="margin-bottom:1.5rem;">
+                        <div class="card-header">
+                            <h3 class="card-title">Últimas Gestiones Georreferenciadas</h3>
+                            <button class="btn btn-sm btn-ghost" onclick="router.navigate('gestiones')">Ver Todas (25)
+                                →</button>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Evidencia</th>
+                                        <th>Beneficiario</th>
+                                        <th>Apoyo / Tipo</th>
+                                        <th>Sección D3</th>
+                                        <th>Líder Territorial</th>
+                                        <th>Estatus</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboardTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: GESTIONES & APOYOS
+                     ==================================================== -->
+                <section class="view-section" id="view-gestiones">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>Gestiones & Apoyos Georreferenciados</h1>
+                            <p>Registro oficial de beneficiarios con evidencia fotográfica y padrón electoral</p>
+                        </div>
+                        <div class="page-actions">
+                            <div class="view-mode-toggle">
+                                <button class="btn-toggle-view active" id="btnViewGrid"
+                                    onclick="setGestionesViewMode('grid')">
+                                    <i data-lucide="grid"></i> Tarjetas
+                                </button>
+                                <button class="btn-toggle-view" id="btnViewTable"
+                                    onclick="setGestionesViewMode('table')">
+                                    <i data-lucide="table"></i> Tabla
+                                </button>
+                            </div>
+                            <button class="btn btn-secondary" onclick="exportGestionesCSV()"><i
+                                    data-lucide="file-spreadsheet"></i> CSV</button>
+                            <button class="btn btn-primary" onclick="openModal('newGestionModal')"><i
+                                    data-lucide="plus"></i> Nueva Gestión</button>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Bar -->
+                    <div class="filters-bar">
+                        <div style="position:relative;flex:1;min-width:240px;">
+                            <i data-lucide="search"
+                                style="position:absolute;left:10px;top:10px;width:16px;color:var(--text-muted);"></i>
+                            <input type="text" class="form-control"
+                                placeholder="Buscar por beneficiario, folio, sección o líder..." id="gestionSearchInput"
+                                style="padding-left:2rem;width:100%;" oninput="renderGestionesView()">
+                        </div>
+                        <select class="form-control" id="gestionFilterTipo" onchange="renderGestionesView()">
+                            <option value="">Todos los tipos de apoyo</option>
+                            <option value="Silla De Ruedas">Silla de ruedas</option>
+                            <option value="Baston">Bastón</option>
+                            <option value="Andadera">Andadera</option>
+                            <option value="Medicamento">Medicamento</option>
+                            <option value="Refrescos">Refrescos</option>
+                            <option value="Entrega Pintura">Entrega de pintura</option>
+                            <option value="Apoyo Social">Apoyo social</option>
+                        </select>
+                        <select class="form-control" id="gestionFilterSeccion" onchange="renderGestionesView()">
+                            <option value="">Todas las secciones D3</option>
+                            <option value="39">Sección 39 (Santa Lucía / Esperanza)</option>
+                            <option value="40">Sección 40 (La Peña)</option>
+                            <option value="43">Sección 43 (Santa Lucía)</option>
+                            <option value="44">Sección 44 (San Joaquín)</option>
+                            <option value="63">Sección 63 (Fátima)</option>
+                            <option value="64">Sección 64 (Cd. Concordia)</option>
+                            <option value="65">Sección 65 (Esperanza)</option>
+                            <option value="66">Sección 66 (El Carmelo)</option>
+                            <option value="70">Sección 70 (Siglo XXI)</option>
+                            <option value="83">Sección 83 (Justo Sierra Méndez)</option>
+                            <option value="125">Sección 125 (Chiná)</option>
+                            <option value="566">Sección 566 (Siglo XXI)</option>
+                        </select>
+                        <select class="form-control" id="gestionFilterFoto" onchange="renderGestionesView()">
+                            <option value="">Fotografía (Todos)</option>
+                            <option value="con_foto">Con fotografía real</option>
+                            <option value="sin_foto">Sin fotografía</option>
+                        </select>
+                        <button class="btn btn-sm btn-ghost" onclick="clearGestionFilters()">Limpiar</button>
+                    </div>
+
+                    <!-- Grid View Container -->
+                    <div id="gestionesGridView" class="gestiones-card-grid"></div>
+
+                    <!-- Table View Container -->
+                    <div id="gestionesTableView" class="card" style="display:none;margin-bottom:1.5rem;">
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Foto</th>
+                                        <th>Beneficiario</th>
+                                        <th>Clave Elector</th>
+                                        <th>Apoyo</th>
+                                        <th>Sección</th>
+                                        <th>Colonia / Domicilio</th>
+                                        <th>Líder</th>
+                                        <th>Estatus</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="gestionesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="table-footer card">
+                        <span id="gestionesCount">Mostrando 25 gestiones</span>
+                        <div class="pagination" id="gestionesPagination"></div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: MAPA TERRITORIAL GIS
+                     ==================================================== -->
+                <section class="view-section" id="view-mapa">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>Mapa Territorial GIS Integrado</h1>
+                            <p>Visualización espacial de Secciones Electorales KML y Gestiones georreferenciadas</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="btn btn-secondary" onclick="centerMapD3()"><i data-lucide="crosshair"></i>
+                                Centrar D3</button>
+                            <button class="btn btn-primary" onclick="openModal('newGestionModal')"><i
+                                    data-lucide="plus"></i> Nueva Marcación</button>
+                        </div>
+                    </div>
+
+                    <div class="map-container-wrapper">
+                        <div id="mainMap" class="map-main"></div>
+
+                        <!-- Floating Layer Control Panel -->
+                        <div class="map-floating-panel">
+                            <h4>Capas GIS Territoriales</h4>
+                            <div class="map-layer-row">
+                                <span>Gestiones (Puntos)</span>
+                                <label class="custom-switch">
+                                    <input type="checkbox" id="layerGestiones" checked
+                                        onchange="toggleMapLayer('gestiones')">
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+                            <div class="map-layer-row">
+                                <span>Polígonos Secciones D3</span>
+                                <label class="custom-switch">
+                                    <input type="checkbox" id="layerKML" checked onchange="toggleMapLayer('kml')">
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+
+                            <h4 style="margin-top:1rem;">Mapa Base</h4>
+                            <select class="form-control" id="baseMapSelect" style="width:100%;font-size:0.75rem;"
+                                onchange="switchBaseMap(this.value)">
+                                <option value="voyager">Carto Voyager (Predeterminado)</option>
+                                <option value="satellite">Satélite Alta Resolución</option>
+                                <option value="dark">Carto Dark Matter</option>
+                                <option value="osm">OpenStreetMap</option>
+                            </select>
+
+                            <h4 style="margin-top:1rem;">Estadísticas del Mapa</h4>
+                            <div
+                                style="font-size:0.75rem;color:var(--text-muted);display:flex;flex-direction:column;gap:0.25rem;">
+                                <div>• <strong>25</strong> Gestiones con foto real</div>
+                                <div>• <strong>50</strong> Polígonos de sección D3</div>
+                                <div>• Coordenadas WGS84 Geodésicas</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: PADRÓN ELECTORAL (100% DATOS REALES DBF)
+                     ==================================================== -->
+                <section class="view-section" id="view-buscar">
+                    <!-- Hero Search Box -->
+                    <div class="padron-hero-card">
+                        <div class="padron-hero-header">
+                            <div class="padron-hero-badge"><i data-lucide="search"></i> Consulta Oficial de Ciudadanos
+                            </div>
+                            <h1 class="padron-hero-title">Padrón Electoral de Campeche</h1>
+                            <p class="padron-hero-subtitle">Búsqueda de CAMPECHE</p>
+                        </div>
+
+                        <div class="padron-search-input-wrapper">
+                            <i data-lucide="search" class="padron-search-icon"></i>
+                            <input type="text" id="padronSearchInput" class="padron-search-input"
+                                placeholder="Escribe nombre y/o apellidos..." oninput="handlePadronSearchInput(this)" onkeyup="handlePadronSearchKey(event)">
+                            <button type="button" class="btn btn-primary padron-search-btn"
+                                onclick="executePadronSearch(1)">
+                                <i data-lucide="search"></i> <span>Buscar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Search Status & Results Summary -->
+                    <div class="padron-results-header">
+                        <div class="results-count-group">
+                            <h3 id="padronResultsCount">0 resultados encontrados</h3>
+                            <span id="padronResultsTime" class="badge info" style="display:none;"></span>
+                        </div>
+                        <div id="padronResultsPaginationInfo" style="font-size:0.8125rem;color:var(--text-muted);">
+                        </div>
+                    </div>
+
+                    <!-- Cards Container -->
+                    <div class="padron-cards-grid" id="padronCardsGrid">
+                        <!-- Initial state -->
+                        <div class="padron-empty-state">
+                            <div class="empty-state-icon"><i data-lucide="user-search"></i></div>
+                            <h3>Buscador de Padrón Electoral Listo</h3>
+                            <p>Ingresa cualquier combinación de nombres o apellidos para realizar una búsqueda tokenizada
+                                instantánea en los 473,862 registros.</p>
+                        </div>
+                    </div>
+
+                    <!-- Pagination Controls -->
+                    <div class="padron-pagination-box" id="padronPaginationBox" style="display:none;">
+                        <div class="pagination-controls" id="padronPaginationControls"></div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: ESTRUCTURA TERRITORIAL & RED GEO-CRM D3
+                     ==================================================== -->
+                <section class="view-section" id="view-estructura">
+                    <div class="estructura-wrapper">
+                        <!-- HEADER BAR CON KPIS Y ACCIONES -->
+                        <div class="estructura-header-bar" style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1.25rem;">
+                            <!-- KPIs RÁPIDOS -->
+                            <div class="estructura-kpi-group" style="display:flex;gap:0.5rem;align-items:center;">
+                                <div class="estructura-kpi-chip">
+                                    <span style="width:8px;height:8px;border-radius:50%;background:#0284c7;display:inline-block;"></span>
+                                    <span>Movilizadores:</span>
+                                    <strong id="header-kpi-movs" style="color:#0284c7;">0</strong>
+                                </div>
+                                <div class="estructura-kpi-chip">
+                                    <span style="width:8px;height:8px;border-radius:50%;background:#ea580c;display:inline-block;"></span>
+                                    <span>Gente Asignada:</span>
+                                    <strong id="header-kpi-gente" style="color:#ea580c;">0</strong>
+                                </div>
+                                <div class="estructura-kpi-chip">
+                                    <span>Promedio x Líder:</span>
+                                    <strong id="header-kpi-promedio" style="color:#10b981;">0.0</strong>
+                                </div>
+                            </div>
+
+                            <!-- BOTONES ACCIÓN -->
+                            <div style="display:flex;align-items:center;gap:0.5rem;">
+                                <button type="button" onclick="openModal('modal-movilizador')" class="btn btn-primary btn-sm" style="display:flex;align-items:center;gap:4px;">
+                                    <i class="ph-bold ph-user-plus"></i>
+                                    <span>+ Movilizador</span>
+                                </button>
+                                <button type="button" onclick="openModal('modal-gente')" class="btn btn-secondary btn-sm" style="display:flex;align-items:center;gap:4px;">
+                                    <i class="ph-bold ph-users" style="color:#ea580c;"></i>
+                                    <span>+ Agregar Gente</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3 PANELES PRINCIPALES -->
+                        <div class="estructura-main-layout">
+                            
+                            <!-- PANEL IZQUIERDO: RED JERÁRQUICA -->
+                            <aside class="estructura-panel-left">
+                                <div style="padding:0.75rem 1rem;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;background:var(--bg-body);">
+                                    <div>
+                                        <h3 style="font-size:0.8125rem;font-weight:700;margin:0;display:flex;align-items:center;gap:6px;">
+                                            <i class="ph-bold ph-tree-structure" style="color:var(--primary);"></i> Estructura & Equipos
+                                        </h3>
+                                        <p style="font-size:0.6875rem;color:var(--text-muted);margin:0;">Líderes y personas asignadas</p>
+                                    </div>
+                                    <div style="display:flex;gap:4px;">
+                                        <button onclick="expandAllNodes(true)" title="Desplegar todos" class="btn btn-xs btn-ghost" style="font-size:0.6875rem;padding:2px 6px;">Expandir</button>
+                                        <button onclick="expandAllNodes(false)" title="Colapsar todos" class="btn btn-xs btn-ghost" style="font-size:0.6875rem;padding:2px 6px;">Colapsar</button>
+                                    </div>
+                                </div>
+
+                                <div style="padding:0.5rem 0.75rem;border-bottom:1px solid var(--border-color);">
+                                    <div style="position:relative;width:100%;">
+                                        <i class="ph ph-magnifying-glass" style="position:absolute;left:10px;top:8px;color:var(--text-muted);"></i>
+                                        <input type="text" id="search-tree-input" oninput="handleSearch(this.value)" placeholder="Buscar líder, zona, persona..." class="form-control" style="width:100%;font-size:0.75rem;padding:0.4rem 0.6rem 0.4rem 2rem;border-radius:var(--radius-md);">
+                                    </div>
+                                </div>
+
+                                <div id="hierarchy-tree-list" style="flex:1;overflow-y:auto;padding:0.625rem;display:flex;flex-direction:column;gap:0.5rem;">
+                                    <!-- Inyectado vía JavaScript -->
+                                </div>
+
+                                <div style="padding:0.625rem 0.875rem;border-top:1px solid var(--border-color);background:var(--bg-body);display:flex;align-items:center;justify-content:space-between;font-size:0.75rem;color:var(--text-muted);">
+                                    <span style="display:flex;align-items:center;gap:4px;"><i class="ph-fill ph-check-circle" style="color:#10b981;"></i> Sincronizado</span>
+                                    <button onclick="exportDataCSV()" class="btn btn-xs btn-outline" style="display:flex;align-items:center;gap:4px;font-size:0.6875rem;">
+                                        <i class="ph-bold ph-download-simple"></i> Exportar CSV
+                                    </button>
+                                </div>
+                            </aside>
+
+                            <!-- PANEL CENTRAL: VISTA MULTIMODAL (MAPA / ESQUEMA / TABLA) -->
+                            <section class="estructura-panel-center">
+                                <div style="height:48px;border-bottom:1px solid var(--border-color);padding:0 1rem;display:flex;align-items:center;justify-content:space-between;background:var(--bg-body);flex-shrink:0;">
+                                    <div style="display:flex;gap:4px;background:var(--bg-surface);padding:3px;border-radius:var(--radius-md);border:1px solid var(--border-color);">
+                                        <button onclick="switchCenterView('map')" id="tab-map" class="btn btn-xs btn-primary" style="font-weight:700;">
+                                            <i class="ph-bold ph-map-pin"></i> <span>Mapa GPS</span>
+                                        </button>
+                                        <button onclick="switchCenterView('schema')" id="tab-schema" class="btn btn-xs btn-ghost" style="font-weight:600;">
+                                            <i class="ph-bold ph-diagram"></i> <span>Red Esquema</span>
+                                        </button>
+                                        <button onclick="switchCenterView('table')" id="tab-table" class="btn btn-xs btn-ghost" style="font-weight:600;">
+                                            <i class="ph-bold ph-table"></i> <span>Base de Datos</span>
+                                        </button>
+                                    </div>
+
+                                    <button onclick="fitAllMarkers()" class="btn btn-xs btn-outline" style="display:flex;align-items:center;gap:4px;">
+                                        <i class="ph-bold ph-crosshair" style="color:var(--primary);"></i> Centrar Cobertura
+                                    </button>
+                                </div>
+
+                                <!-- VISTA 1: MAPA LEAFLET -->
+                                <div id="view-map" style="flex:1;width:100%;height:calc(100% - 48px);position:relative;">
+                                    <div id="estructuraMap" style="width:100%;height:100%;"></div>
+                                    <div style="position:absolute;bottom:12px;left:12px;z-index:999;display:flex;gap:6px;background:var(--bg-surface);padding:6px 10px;border-radius:var(--radius-lg);border:1px solid var(--border-color);box-shadow:var(--shadow-md);font-size:0.6875rem;">
+                                        <div style="display:flex;align-items:center;gap:4px;color:#0284c7;font-weight:700;">
+                                            <span style="width:8px;height:8px;border-radius:50%;background:#0284c7;"></span> Movilizadores
+                                        </div>
+                                        <div style="display:flex;align-items:center;gap:4px;color:#ea580c;font-weight:700;">
+                                            <span style="width:8px;height:8px;border-radius:50%;background:#ea580c;"></span> Gente Asignada
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- VISTA 2: ESQUEMA JERÁRQUICO / LIBRETA -->
+                                <div id="view-schema" style="display:none;flex:1;width:100%;height:calc(100% - 48px);overflow-y:auto;padding:1.25rem;background:var(--bg-body);">
+                                    <div id="schema-container" style="max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:1.5rem;"></div>
+                                </div>
+
+                                <!-- VISTA 3: TABLA DE DATOS CRM -->
+                                <div id="view-table" style="display:none;flex:1;width:100%;height:calc(100% - 48px);overflow-y:auto;padding:1rem;background:var(--bg-body);">
+                                    <div style="background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-lg);overflow:hidden;">
+                                        <table style="width:100%;border-collapse:collapse;font-size:0.75rem;">
+                                            <thead>
+                                                <tr style="background:var(--bg-body);border-bottom:1px solid var(--border-color);text-align:left;">
+                                                    <th style="padding:10px 12px;">Persona / Afiliado</th>
+                                                    <th style="padding:10px 12px;">Movilizador a Cargo</th>
+                                                    <th style="padding:10px 12px;">Zona / Sección</th>
+                                                    <th style="padding:10px 12px;">Teléfono</th>
+                                                    <th style="padding:10px 12px;">Estatus</th>
+                                                    <th style="padding:10px 12px;text-align:right;">Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="table-view-tbody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- PANEL DERECHO: EXPEDIENTE TERRITORIAL -->
+                            <aside class="estructura-panel-right">
+                                <div style="padding:0.75rem 1rem;border-bottom:1px solid var(--border-color);background:var(--bg-body);display:flex;align-items:center;justify-content:space-between;">
+                                    <h3 style="font-size:0.8125rem;font-weight:700;margin:0;display:flex;align-items:center;gap:6px;">
+                                        <i class="ph-bold ph-identification-card" style="color:var(--primary);"></i> Expediente Territorial
+                                    </h3>
+                                    <span id="detail-type-pill" class="badge info" style="font-size:0.625rem;font-weight:700;">Sin Selección</span>
+                                </div>
+
+                                <!-- ESTADO VACÍO -->
+                                <div id="detail-empty" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;color:var(--text-muted);">
+                                    <div style="width:54px;height:54px;border-radius:18px;background:var(--bg-body);display:flex;align-items:center;justify-content:center;margin-bottom:0.75rem;border:1px solid var(--border-color);">
+                                        <i class="ph ph-cursor-click" style="font-size:1.75rem;color:var(--text-muted);"></i>
+                                    </div>
+                                    <h4 style="font-size:0.875rem;font-weight:700;color:var(--text-main);margin-bottom:0.25rem;">Selecciona un registro</h4>
+                                    <p style="font-size:0.75rem;line-height:1.4;">Haz clic en cualquier Movilizador o Persona en el mapa, en la lista o en el esquema para consultar su expediente.</p>
+                                </div>
+
+                                <!-- CONTENIDO DEL EXPEDIENTE -->
+                                <div id="detail-card" style="display:none;flex:1;overflow-y:auto;padding:0;">
+                                    <div style="padding:1rem;border-bottom:1px solid var(--border-color);background:linear-gradient(180deg, var(--bg-body) 0%, var(--bg-surface) 100%);">
+                                        <div style="display:flex;gap:0.75rem;align-items:center;">
+                                            <div id="detail-avatar" style="width:48px;height:48px;border-radius:14px;background:#0284c7;color:white;font-weight:900;font-size:1.125rem;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm);flex-shrink:0;">AM</div>
+                                            <div style="flex:1;min-width:0;">
+                                                <h4 id="detail-name" style="font-size:0.9375rem;font-weight:800;color:var(--text-main);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nombre Persona</h4>
+                                                <p id="detail-role" style="font-size:0.75rem;font-weight:600;color:var(--primary);margin:2px 0 0 0;">Movilizador Titular</p>
+                                                <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+                                                    <span id="detail-status-badge" class="badge success" style="font-size:0.625rem;">Confirmado</span>
+                                                    <span id="detail-zone-tag" class="badge info" style="font-size:0.625rem;">DZID EC</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div style="padding:1rem;display:flex;flex-direction:column;gap:0.875rem;">
+                                        <div>
+                                            <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.375rem;">Identidad & Contacto</div>
+                                            <div style="display:flex;flex-direction:column;gap:0.375rem;">
+                                                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-body);padding:6px 10px;border-radius:8px;font-size:0.75rem;border:1px solid var(--border-color);">
+                                                    <span style="color:var(--text-muted);display:flex;align-items:center;gap:4px;"><i class="ph-bold ph-phone" style="color:var(--primary);"></i> Teléfono / WhatsApp</span>
+                                                    <strong id="detail-phone" style="color:var(--text-main);">--</strong>
+                                                </div>
+                                                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-body);padding:6px 10px;border-radius:8px;font-size:0.75rem;border:1px solid var(--border-color);">
+                                                    <span style="color:var(--text-muted);display:flex;align-items:center;gap:4px;"><i class="ph-bold ph-cardholder" style="color:var(--primary);"></i> Clave INE / Folio</span>
+                                                    <strong id="detail-ine" style="color:var(--text-main);">--</strong>
+                                                </div>
+                                                <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-body);padding:6px 10px;border-radius:8px;font-size:0.75rem;border:1px solid var(--border-color);">
+                                                    <span style="color:var(--text-muted);display:flex;align-items:center;gap:4px;"><i class="ph-bold ph-map-pin" style="color:var(--primary);"></i> Ubicación</span>
+                                                    <strong id="detail-address" style="color:var(--text-main);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">--</strong>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.375rem;">Estructura y Mando</div>
+                                            <div style="background:var(--info-bg);padding:8px 10px;border-radius:10px;border:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                                                <div>
+                                                    <p style="font-size:0.625rem;color:var(--info-text);font-weight:700;text-transform:uppercase;margin:0;">Movilizador a Cargo</p>
+                                                    <p id="detail-parent-name" style="font-size:0.75rem;font-weight:800;color:var(--text-main);margin:2px 0 0 0;">--</p>
+                                                </div>
+                                                <div style="width:28px;height:28px;border-radius:8px;background:var(--bg-surface);color:var(--primary);display:flex;align-items:center;justify-content:center;">
+                                                    <i class="ph-bold ph-user-switch"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:0.25rem;">Notas del Registro</div>
+                                            <div id="detail-notes" style="background:var(--bg-body);padding:8px 10px;border-radius:8px;border:1px solid var(--border-color);font-size:0.75rem;color:var(--text-muted);min-height:40px;">Sin observaciones.</div>
+                                        </div>
+
+                                        <div id="detail-team-section" style="display:none;">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.375rem;">
+                                                <span style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">Personas a Cargo (<span id="detail-team-count">0</span>)</span>
+                                                <button onclick="quickAddGenteFromProfile()" class="btn btn-xs btn-outline" style="font-size:0.625rem;padding:2px 6px;">+ Agregar</button>
+                                            </div>
+                                            <div id="detail-team-list" style="display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="padding:0.75rem;border-top:1px solid var(--border-color);background:var(--bg-body);display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto;">
+                                    <button id="btn-action-whatsapp" onclick="contactWhatsApp()" class="btn btn-sm btn-success" style="display:flex;align-items:center;justify-content:center;gap:4px;">
+                                        <i class="ph-bold ph-whatsapp-logo"></i> WhatsApp
+                                    </button>
+                                    <button id="btn-action-delete" onclick="deleteCurrentSelection()" class="btn btn-sm btn-danger" style="display:flex;align-items:center;justify-content:center;gap:4px;">
+                                        <i class="ph-bold ph-trash"></i> Eliminar
+                                    </button>
+                                </div>
+                            </aside>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: REPORTES
+                     ==================================================== -->
+                <section class="view-section" id="view-reportes">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>Generación de Reportes Oficiales</h1>
+                            <p>Descarga e integración de padrones territoriales</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div
+                                style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:1.5rem;">
+                                <div
+                                    style="padding:1.75rem;border:1px solid var(--border-color);border-radius:var(--radius-lg);text-align:center;background:var(--bg-surface);">
+                                    <i data-lucide="file-spreadsheet"
+                                        style="width:44px;height:44px;color:var(--success-text);margin-bottom:1rem;"></i>
+                                    <h3 style="font-size:1.125rem;margin-bottom:0.5rem;">Padrón de Beneficiarios D3
+                                        (CSV)</h3>
+                                    <p style="font-size:0.8125rem;color:var(--text-muted);margin-bottom:1.25rem;">
+                                        Exporta la base normalizada con Clave de Elector, Folio DBF, Domicilio y
+                                        Sección.</p>
+                                    <button class="btn btn-primary" style="width:100%;"
+                                        onclick="exportGestionesCSV()"><i data-lucide="download"></i> Descargar Excel /
+                                        CSV</button>
+                                </div>
+
+                                <div
+                                    style="padding:1.75rem;border:1px solid var(--border-color);border-radius:var(--radius-lg);text-align:center;background:var(--bg-surface);">
+                                    <i data-lucide="database"
+                                        style="width:44px;height:44px;color:#0284c7;margin-bottom:1rem;"></i>
+                                    <h3 style="font-size:1.125rem;margin-bottom:0.5rem;">Dataset Normalizado JSON</h3>
+                                    <p style="font-size:0.8125rem;color:var(--text-muted);margin-bottom:1.25rem;">Copia
+                                        de respaldo en formato JSON estructurado para Supabase y sistemas GIS.</p>
+                                    <button class="btn btn-secondary" style="width:100%;"
+                                        onclick="exportFullDataset()"><i data-lucide="code"></i> Descargar JSON</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: USUARIOS
+                     ==================================================== -->
+                <section class="view-section" id="view-usuarios">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>Gestión de Usuarios & Roles</h1>
+                            <p>Control de acceso basado en roles para captura, supervisión y consulta</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="btn btn-primary" onclick="openModal('newUserModal')"><i
+                                    data-lucide="user-plus"></i> Nuevo Usuario</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th>Correo</th>
+                                        <th>Rol de Acceso</th>
+                                        <th>Estado</th>
+                                        <th>Último Acceso</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ====================================================
+                     VIEW: CONFIGURACIÓN SUPABASE
+                     ==================================================== -->
+                <section class="view-section" id="view-configuracion">
+                    <div class="page-header">
+                        <div class="page-title">
+                            <h1>Configuración de Supabase & Servidor</h1>
+                            <p>Parámetros de conexión con PostgreSQL, Auth y Storage en la nube</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div style="max-width:650px;display:flex;flex-direction:column;gap:1.25rem;">
+                                <div class="form-group">
+                                    <label
+                                        style="font-weight:600;font-size:0.875rem;margin-bottom:0.375rem;display:block;">Supabase
+                                        Project URL</label>
+                                    <input type="text" id="cfgSupabaseUrl" class="form-control" style="width:100%;"
+                                        placeholder="https://tu-proyecto.supabase.co">
+                                </div>
+
+                                <div class="form-group">
+                                    <label
+                                        style="font-weight:600;font-size:0.875rem;margin-bottom:0.375rem;display:block;">Supabase
+                                        Anon / Public Key</label>
+                                    <input type="password" id="cfgSupabaseKey" class="form-control" style="width:100%;"
+                                        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+                                </div>
+
+                                <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+                                    <button class="btn btn-secondary" onclick="testSupabaseConnection()"><i
+                                            data-lucide="activity"></i> Probar Conexión</button>
+                                    <button class="btn btn-primary" onclick="saveSupabaseConfig()"><i
+                                            data-lucide="save"></i> Guardar Credenciales</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================================
+         MODAL: FICHA COMPLETA DE PERSONA & AUDITORÍA DBF
+         ============================================================ -->
+    <div class="modal-overlay" id="personaDetailModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div class="avatar-badge" id="personaModalAvatar"
+                        style="width:40px;height:40px;font-size:1.125rem;">P</div>
+                    <div>
+                        <h2 id="personaModalName" style="font-size:1.1875rem;">Nombre del Ciudadano</h2>
+                        <span id="personaModalClave"
+                            style="font-size:0.75rem;font-family:monospace;color:var(--primary);font-weight:700;">CLAVE
+                            DE ELECTOR</span>
+                    </div>
+                </div>
+                <button class="btn-icon" onclick="closeModal('personaDetailModal')"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="modal-body" id="personaModalBody"></div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('personaDetailModal')">Cerrar</button>
+                <button class="btn btn-secondary" id="personaBtnVerZona"><i data-lucide="map"></i> Ver Zona
+                    Territorial</button>
+                <button class="btn btn-primary" id="personaBtnCrearGestion"><i data-lucide="plus-circle"></i> Registrar
+                    Gestión para este Ciudadano</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: CONFIRMAR ELIMINACIÓN DE USUARIO
+         ============================================================ -->
+    <div class="modal-overlay" id="deleteUserModal">
+        <div class="modal" style="max-width:480px;">
+            <div class="modal-header" style="border-bottom:none;padding-bottom:0.5rem;">
+                <div style="display:flex;align-items:center;gap:0.75rem;color:var(--danger-text);">
+                    <i data-lucide="alert-triangle" style="width:24px;height:24px;"></i>
+                    <h2 style="font-size:1.25rem;">Eliminar Usuario</h2>
+                </div>
+                <button class="btn-icon" onclick="closeModal('deleteUserModal')"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="modal-body" style="padding-top:0.5rem;">
+                <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1.25rem;">
+                    ¿Estás seguro de que deseas eliminar este usuario del sistema? Esta acción revocará sus permisos de
+                    acceso.
+                </p>
+
+                <div
+                    style="background:var(--bg-input);padding:1rem;border-radius:var(--radius-md);border:1px solid var(--border-color);display:flex;align-items:center;gap:0.875rem;">
+                    <div class="avatar-badge" id="delUserAvatar" style="width:40px;height:40px;">U</div>
+                    <div style="display:flex;flex-direction:column;gap:0.15rem;overflow:hidden;">
+                        <strong id="delUserNombre" style="font-size:0.9375rem;color:var(--text-main);">Nombre</strong>
+                        <span id="delUserEmail" style="font-size:0.75rem;color:var(--text-muted);">correo@gob.mx</span>
+                        <span id="delUserRol" class="badge info"
+                            style="width:fit-content;margin-top:0.25rem;font-size:0.6875rem;">Rol</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('deleteUserModal')">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmDeleteUser()"><i data-lucide="trash-2"></i> Confirmar
+                    Eliminación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: EXPEDIENTE COMPLETO & GALERÍA DE FOTOS
+         ============================================================ -->
+    <div class="modal-overlay" id="expedienteModal">
+        <div class="modal modal-xl">
+            <div class="modal-header">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <div class="sidebar-brand-icon" style="width:32px;height:32px;"><i data-lucide="clipboard-check"
+                            style="width:18px;height:18px;"></i></div>
+                    <div>
+                        <h2 id="expModalTitle">Expediente de Gestión</h2>
+                        <span id="expModalFolio"
+                            style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">FOLIO</span>
+                    </div>
+                </div>
+                <button class="btn-icon" onclick="closeModal('expedienteModal')"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="modal-body" id="expModalBody"></div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('expedienteModal')">Cerrar</button>
+                <button class="btn btn-primary" id="expBtnLocateMap"><i data-lucide="map-pin"></i> Ver en Mapa
+                    GIS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: NUEVA GESTIÓN
+         ============================================================ -->
+    <div class="modal-overlay" id="newGestionModal">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2>Registrar Nueva Gestión Territorial</h2>
+                <button class="btn-icon" onclick="closeModal('newGestionModal')"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="newGestionForm" style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;">
+                    <div style="grid-column:span 2;">
+                        <label class="detail-field-label">Nombre del Beneficiario *</label>
+                        <input type="text" id="gFormNombre" class="form-control" style="width:100%;"
+                            placeholder="Nombre completo del ciudadano" required>
+                    </div>
+
+                    <div>
+                        <label class="detail-field-label">Clave de Elector (Opcional)</label>
+                        <input type="text" id="gFormClave" class="form-control" style="width:100%;"
+                            placeholder="CRGMIG67092504H801">
+                    </div>
+
+                    <div>
+                        <label class="detail-field-label">Tipo de Apoyo *</label>
+                        <select id="gFormTipo" class="form-control" style="width:100%;" required>
+                            <option value="Silla de ruedas">Silla de ruedas</option>
+                            <option value="Bastón">Bastón</option>
+                            <option value="Andadera">Andadera</option>
+                            <option value="Medicamento">Medicamento</option>
+                            <option value="Refrescos">Refrescos</option>
+                            <option value="Entrega de pintura">Entrega de pintura</option>
+                            <option value="Apoyo social">Apoyo social</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="detail-field-label">Sección Electoral (D3)</label>
+                        <input type="text" id="gFormSeccion" class="form-control" style="width:100%;"
+                            placeholder="Ej: 43" value="43">
+                    </div>
+
+                    <div>
+                        <label class="detail-field-label">Líder / Gestor Responsable</label>
+                        <input type="text" id="gFormLider" class="form-control" style="width:100%;"
+                            placeholder="Comité Territorial D3">
+                    </div>
+
+                    <div style="grid-column:span 2;">
+                        <label class="detail-field-label">Colonia / Domicilio</label>
+                        <input type="text" id="gFormColonia" class="form-control" style="width:100%;"
+                            placeholder="Col. Santa Lucía / Siglo XXI">
+                    </div>
+
+                    <div style="grid-column:span 2;">
+                        <label class="detail-field-label">Observaciones</label>
+                        <textarea id="gFormObs" class="form-control" style="width:100%;height:70px;"
+                            placeholder="Detalles de la solicitud o entrega territorial"></textarea>
+                    </div>
+
+                    <!-- Photo Upload -->
+                    <div style="grid-column:span 2;">
+                        <label class="detail-field-label">Fotografía de Evidencia</label>
+                        <div style="border:2px dashed var(--border-color);border-radius:var(--radius-md);padding:1.5rem;text-align:center;cursor:pointer;"
+                            onclick="document.getElementById('gFormPhoto').click()">
+                            <i data-lucide="camera"
+                                style="width:32px;height:32px;color:var(--primary);margin-bottom:0.5rem;"></i>
+                            <div id="photoFileName" style="font-size:0.875rem;font-weight:600;">Seleccionar o tomar
+                                fotografía</div>
+                            <input type="file" id="gFormPhoto" accept="image/*" style="display:none"
+                                onchange="handlePhotoSelect(this)">
+                        </div>
+                    </div>
+
+                    <!-- Geolocation & Map -->
+                    <div style="grid-column:span 2;">
+                        <div
+                            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+                            <label class="detail-field-label">Ubicación Georreferenciada (GPS)</label>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="getGeoLocation()"><i
+                                    data-lucide="crosshair"></i> Obtener GPS</button>
+                        </div>
+                        <div id="formMap" class="map-form"></div>
+                        <div
+                            style="display:flex;gap:1rem;font-size:0.75rem;color:var(--text-muted);margin-top:0.375rem;">
+                            <span>Lat: <strong id="gFormLat">19.830100</strong></span>
+                            <span>Lng: <strong id="gFormLng">-90.534900</strong></span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('newGestionModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="submitNewGestion()"><i data-lucide="save"></i> Guardar
+                    Gestión</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: NUEVO USUARIO
+         ============================================================ -->
+    <div class="modal-overlay" id="newUserModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Registrar Nuevo Usuario</h2>
+                <button class="btn-icon" onclick="closeModal('newUserModal')"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:1rem;">
+                    <label class="detail-field-label">Nombre Completo</label>
+                    <input type="text" id="uFormNombre" class="form-control" style="width:100%;"
+                        placeholder="Nombre completo">
+                </div>
+                <div class="form-group" style="margin-bottom:1rem;">
+                    <label class="detail-field-label">Correo Electrónico</label>
+                    <input type="email" id="uFormEmail" class="form-control" style="width:100%;"
+                        placeholder="usuario@gob.mx">
+                </div>
+                <div class="form-group">
+                    <label class="detail-field-label">Rol del Sistema</label>
+                    <select id="uFormRol" class="form-control" style="width:100%;">
+                        <option value="Administrador">Administrador (Acceso total)</option>
+                        <option value="Supervisor">Supervisor (Validación & Reportes)</option>
+                        <option value="Capturista">Capturista (Registro en campo)</option>
+                        <option value="Consulta">Consulta (Solo lectura)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('newUserModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="submitNewUser()"><i data-lucide="user-plus"></i> Crear
+                    Usuario</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: REGISTRAR NUEVO MOVILIZADOR
+         ============================================================ -->
+    <div id="modal-movilizador" class="estructura-modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-movilizador')">
+        <div class="estructura-modal-card" onclick="event.stopPropagation()">
+            <div class="estructura-modal-header mov">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <i class="ph-bold ph-user-circle-gear" style="font-size:1.25rem;"></i>
+                    <div>
+                        <h3 style="font-size:0.875rem;font-weight:700;margin:0;color:white;">Registrar Nuevo Movilizador</h3>
+                        <p style="font-size:0.6875rem;margin:0;opacity:0.85;color:white;">Líder principal de cuadrícula territorial</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-movilizador')" style="background:transparent;border:none;color:white;cursor:pointer;font-size:1.125rem;"><i class="ph-bold ph-x"></i></button>
+            </div>
+            <form id="form-movilizador" onsubmit="saveMovilizador(event)" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.75rem;font-size:0.75rem;">
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">Nombre del Movilizador *</label>
+                    <input type="text" id="modal-mov-name" required placeholder="Ej. Alba Margarita Ramirez KU" class="form-control" style="width:100%;">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                    <div class="form-group">
+                        <label style="font-weight:700;margin-bottom:4px;display:block;">Zona / Clave *</label>
+                        <input type="text" id="modal-mov-zone" required placeholder="Ej. DZID EC / Secc 445" class="form-control" style="width:100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-weight:700;margin-bottom:4px;display:block;">Teléfono</label>
+                        <input type="tel" id="modal-mov-phone" placeholder="999 412 8890" class="form-control" style="width:100%;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">Coordenadas GPS (Opcional)</label>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                        <input type="number" step="any" id="modal-mov-lat" placeholder="Lat: 20.1770" class="form-control">
+                        <input type="number" step="any" id="modal-mov-lng" placeholder="Lng: -90.1550" class="form-control">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">Notas u Observaciones</label>
+                    <textarea id="modal-mov-notes" rows="2" placeholder="Responsable de brigada, casillas asignadas..." class="form-control" style="width:100%;"></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.5rem;">
+                    <button type="button" onclick="closeModal('modal-movilizador')" class="btn btn-secondary btn-sm">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Guardar Movilizador</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: REGISTRAR GENTE / AFILIADO
+         ============================================================ -->
+    <div id="modal-gente" class="estructura-modal-backdrop hidden" onclick="if(event.target===this) closeModal('modal-gente')">
+        <div class="estructura-modal-card" onclick="event.stopPropagation()">
+            <div class="estructura-modal-header gente">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <i class="ph-bold ph-user-plus" style="font-size:1.25rem;"></i>
+                    <div>
+                        <h3 style="font-size:0.875rem;font-weight:700;margin:0;color:white;">Agregar Persona a la Red</h3>
+                        <p style="font-size:0.6875rem;margin:0;opacity:0.85;color:white;">Asignación directa a un Movilizador</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-gente')" style="background:transparent;border:none;color:white;cursor:pointer;font-size:1.125rem;"><i class="ph-bold ph-x"></i></button>
+            </div>
+            <form id="form-gente" onsubmit="saveGente(event)" style="padding:1.25rem;display:flex;flex-direction:column;gap:0.75rem;font-size:0.75rem;">
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">¿A qué Movilizador pertenece? *</label>
+                    <select id="modal-gente-mov-select" required class="form-control" style="width:100%;font-weight:700;"></select>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">Nombre de la Persona *</label>
+                    <input type="text" id="modal-gente-name" required placeholder="Ej. Adrian Haas / Jose Haas..." class="form-control" style="width:100%;">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+                    <div class="form-group">
+                        <label style="font-weight:700;margin-bottom:4px;display:block;">Teléfono</label>
+                        <input type="tel" id="modal-gente-phone" placeholder="999 501 2233" class="form-control" style="width:100%;">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-weight:700;margin-bottom:4px;display:block;">Estatus</label>
+                        <select id="modal-gente-status" class="form-control" style="width:100%;font-weight:700;">
+                            <option value="Confirmado">🟢 Confirmado</option>
+                            <option value="Capacitado">🔵 Capacitado</option>
+                            <option value="Pendiente">🟡 Pendiente</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">Clave INE / Domicilio</label>
+                    <input type="text" id="modal-gente-address" placeholder="Calle 18 x 21 Centro / INE: 0123456789" class="form-control" style="width:100%;">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight:700;margin-bottom:4px;display:block;">Notas / Rol</label>
+                    <textarea id="modal-gente-notes" rows="2" placeholder="Apoyo en movilización matutina, representante..." class="form-control" style="width:100%;"></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.5rem;">
+                    <button type="button" onclick="closeModal('modal-gente')" class="btn btn-secondary btn-sm">Cancelar</button>
+                    <button type="submit" class="btn btn-sm" style="background:#ea580c;color:white;border:none;">Asignar al Líder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============================================================
+         SCRIPTS & LIBRARIES
+         ============================================================ -->
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet GIS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Application Modules -->
+    <script src="js/stores.js"></script>
+    <script src="js/services.js"></script>
+    <script src="js/parsers.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/views.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
