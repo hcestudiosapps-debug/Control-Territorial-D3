@@ -36,8 +36,15 @@ function initCharts() {
             tipoCounts[t] = (tipoCounts[t] || 0) + 1;
         });
 
-        const labels = Object.keys(tipoCounts);
-        const dataVals = Object.values(tipoCounts);
+        const sortedEntries = Object.entries(tipoCounts).sort((a, b) => b[1] - a[1]);
+        const labels = sortedEntries.map(e => e[0]);
+        const dataVals = sortedEntries.map(e => e[1]);
+        const palette = [
+            '#0284c7', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6',
+            '#ec4899', '#3b82f6', '#14b8a6', '#f97316', '#6366f1',
+            '#ef4444', '#84cc16', '#0ea5e9', '#a855f7', '#eab308'
+        ];
+        const barColors = labels.map((_, i) => palette[i % palette.length]);
 
         tipoChartInstance = new Chart(ctxTipo, {
             type: 'bar',
@@ -46,9 +53,10 @@ function initCharts() {
                 datasets: [{
                     label: 'Gestiones Entregadas',
                     data: dataVals,
-                    backgroundColor: colors.colors.slice(0, labels.length),
+                    backgroundColor: barColors,
                     borderRadius: 6,
-                    borderSkipped: false
+                    borderSkipped: false,
+                    minBarLength: 10
                 }]
             },
             options: {
@@ -64,12 +72,19 @@ function initCharts() {
                 },
                 scales: {
                     y: {
-                        beginAtZero: true,
-                        ticks: { stepSize: 2, color: colors.text },
+                        type: 'logarithmic',
+                        min: 0.8,
+                        ticks: {
+                            color: colors.text,
+                            callback: function(value) {
+                                const allowed = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+                                return allowed.includes(value) ? value.toLocaleString('es-MX') : null;
+                            }
+                        },
                         grid: { color: colors.grid }
                     },
                     x: {
-                        ticks: { color: colors.text, font: { size: 11 } },
+                        ticks: { color: colors.text, font: { size: 10 }, maxRotation: 40, minRotation: 20 },
                         grid: { display: false }
                     }
                 }
