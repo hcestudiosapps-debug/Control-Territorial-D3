@@ -279,8 +279,11 @@ const gestionService = {
                         if (lg.id) localMap[lg.id] = lg;
                     });
 
-                    Store.gestiones = data.map(g => {
+                    const seenKeys = new Set();
+                    const sbMapped = data.map(g => {
                         const existing = localMap[g.folio] || localMap[g.id] || {};
+                        if (g.folio) seenKeys.add(g.folio);
+                        if (g.id) seenKeys.add(g.id);
                         const rawP = g.personas || g.persona || existing.beneficiario || {};
                         const p = Array.isArray(rawP) ? (rawP[0] || {}) : rawP;
                         
@@ -317,6 +320,8 @@ const gestionService = {
                             }
                         };
                     });
+                    const localOnly = Store.gestiones.filter(lg => !seenKeys.has(lg.id) && !seenKeys.has(lg.folio));
+                    Store.gestiones = [...sbMapped, ...localOnly];
                     return Store.gestiones;
                 }
             } catch (err) {
