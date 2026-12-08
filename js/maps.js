@@ -59,14 +59,29 @@ function switchBaseMap(mapType) {
 function getGestionMarkerIcon(tipo) {
     const t = (tipo || '').toLowerCase();
     let bg = '#0284c7'; // Primary blue default
-    let iconChar = '♿';
+    let iconChar = '🤝';
 
-    if (t.includes('silla')) { bg = '#0284c7'; iconChar = '♿'; }
+    if (t.includes('préstamo') || t.includes('prestamo') || t.includes('plegable')) { bg = '#0369a1'; iconChar = '🪑'; }
+    else if (t.includes('silla')) { bg = '#0284c7'; iconChar = '♿'; }
+    else if (t.includes('huevo')) { bg = '#f59e0b'; iconChar = '🥚'; }
+    else if (t.includes('despensa')) { bg = '#16a34a'; iconChar = '🛒'; }
     else if (t.includes('baston') || t.includes('bastón')) { bg = '#6366f1'; iconChar = '🦯'; }
+    else if (t.includes('muleta')) { bg = '#4f46e5'; iconChar = '🩼'; }
     else if (t.includes('andadera')) { bg = '#10b981'; iconChar = '🚶'; }
-    else if (t.includes('medicamento')) { bg = '#ec4899'; iconChar = '💊'; }
-    else if (t.includes('pintura')) { bg = '#f59e0b'; iconChar = '🎨'; }
+    else if (t.includes('medicamento') || t.includes('salud')) { bg = '#ec4899'; iconChar = '💊'; }
+    else if (t.includes('luminaria')) { bg = '#eab308'; iconChar = '💡'; }
+    else if (t.includes('pintura')) { bg = '#f97316'; iconChar = '🎨'; }
     else if (t.includes('refrescos')) { bg = '#8b5cf6'; iconChar = '🥤'; }
+    else if (t.includes('cine')) { bg = '#7c3aed'; iconChar = '🎬'; }
+    else if (t.includes('posada') || t.includes('juguete')) { bg = '#e11d48'; iconChar = '🎁'; }
+    else if (t.includes('escolar')) { bg = '#0ea5e9'; iconChar = '🎒'; }
+    else if (t.includes('deportivo')) { bg = '#dc2626'; iconChar = '🥊'; }
+    else if (t.includes('limpieza') || t.includes('deshierbe') || t.includes('descacharriz')) { bg = '#15803d'; iconChar = '🧹'; }
+    else if (t.includes('fumigaci')) { bg = '#0d9488'; iconChar = '💨'; }
+    else if (t.includes('obra') || t.includes('mantenimiento')) { bg = '#64748b'; iconChar = '🛠️'; }
+    else if (t.includes('reuni') || t.includes('estructura')) { bg = '#0891b2'; iconChar = '👥'; }
+    else if (t.includes('material')) { bg = '#9333ea'; iconChar = '👕'; }
+    else if (t.includes('punto de entrega')) { bg = '#0f766e'; iconChar = '📍'; }
 
     return L.divIcon({
         className: 'gis-custom-pin',
